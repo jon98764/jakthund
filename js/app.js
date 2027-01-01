@@ -130,11 +130,12 @@ function startKort(h) {
     <p class="dus liten">${s.sok >= G.startEgetSok && s.dager < G.startDager ? 'Turene må være på minst to ulike dager.' : 'Når alt er fylt, åpnes spor og uttak.'}</p>`
     : `<b>Nivå 2: spor og uttak</b>${rad('Fikk vilt på beina', s.uttak, G.startUttak)}<p class="dus liten">Når alt er fylt, åpnes los og arbeid ved tap.</p>`}</section>`;
 }
+const hode = h => `<div class="hode">${h.bilde ? `<img src="${e(h.bilde)}" alt="Bilde av ${e(h.navn)}">` : ''}<div><h1>${e(h.navn)}</h1>${h.bilde ? '' : '<button class="lenke" data-gjor="bilde">Legg til bilde</button>'}</div></div>`;
 function idag(h) {
   const d = R.iDag(), p = R.nesteOkt(h, d), fokus = R.prioriter(h)[0];
   if (data.tur?.hundId === h.id) return turSide(h);
   const annen = data.tur && data.hunder[data.tur.hundId];
-  const topp = `<h1>${e(h.navn)}</h1>${annen ? `<div class="varsel rad"><span>${e(annen.navn)} er på tur.</span><button data-gjor="bytt" data-id="${annen.id}">Vis turen</button></div>` : ''}${varsler(h)}`;
+  const topp = `${hode(h)}${annen ? `<div class="varsel rad"><span>${e(annen.navn)} er på tur.</span><button data-gjor="bytt" data-id="${annen.id}">Vis turen</button></div>` : ''}${varsler(h)}`;
   if (R.helsestopp(h)) {
     const r = R.lagOkt(h, 'rolig', d);
     return `${topp}<section class="hoved"><h2>${r.tittel}</h2><p>${r.gjor}</p></section>`;
@@ -158,7 +159,7 @@ const varighet = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} t ${m % 60} m
 const klokke = ms => new Date(ms).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' });
 function turSide(h) {
   const t = data.tur, p = h.plan.okter.find(x => x.id === t.planId && x.status === 'planlagt'), o = p && okt(h, p), sted = stedNavn(t.stedId);
-  return `<section class="hoved tur"><p>${t.slutt ? 'Turen er avsluttet' : t.type === 'ovelse' ? 'Økta er i gang' : `${e(h.navn)} er på tur`}</p><p class="tid" id="tid">${varighet(turMin(t))}</p>
+  return `<section class="hoved tur">${h.bilde ? `<img src="${e(h.bilde)}" alt="">` : ''}<p>${t.slutt ? 'Turen er avsluttet' : t.type === 'ovelse' ? 'Økta er i gang' : `${e(h.navn)} er på tur`}</p><p class="tid" id="tid">${varighet(turMin(t))}</p>
   <p class="dus">Startet ${klokke(t.start)}${sted ? `, ${e(sted)}` : ''}</p></section>
   ${o && !t.slutt ? oktDetaljer(o, true) : ''}
   ${t.slutt ? '<button class="full" data-gjor="fortsett">Fortsett turen</button>' : ''}<button class="lenke slett full" data-gjor="avbryt-tur">Slett turen uten å loggføre</button>
@@ -320,7 +321,7 @@ function hundSide(h) {
   const a = R.alderMnd(h, R.iDag()), klare = Object.values(data.hunder);
   return `<h1>${e(h.navn)}</h1><p class="dus">${[h.rase, a < 24 ? `${a} måneder` : `${Math.floor(a / 12)} år`, I.HUNDETYPER[h.type]].filter(Boolean).map(e).join(', ')}</p>
   <div class="kort"><p><b>Hovedmål:</b> ${I.HOVEDMAL[h.mal].navn}</p>${h.erfaring ? `<p><b>Jakterfaring:</b> ${I.ERFARING[h.erfaring].navn}</p>` : ''}<p><b>Ønsket vilt:</b> ${h.vilt.map(v => I.VILT[v].navn).join(', ') || 'Ikke valgt'}</p><p><b>Tilleggsmål:</b> ${h.tillegg.map(t => I.TILLEGGSMAL[t].navn).join(', ') || 'Ingen'}</p>
-  <div class="knapper"><a class="knapp" href="#/profil">Endre hund</a><a class="knapp" href="#/mal">Endre mål</a></div></div>
+  <div class="knapper"><a class="knapp" href="#/profil">Endre hund</a><a class="knapp" href="#/mal">Endre mål</a><button data-gjor="bilde">${h.bilde ? 'Bytt bilde' : 'Legg til bilde'}</button>${h.bilde ? '<button class="lenke slett" data-gjor="fjern-bilde">Fjern bildet</button>' : ''}</div></div>
   ${R.regelvarsler(h).map(t => `<div class="varsel">${e(t)}</div>`).join('')}
   <h2>Mine steder</h2><a class="knapp full" href="#/steder">${data.steder.length ? `Se steder (${data.steder.length})` : 'Legg inn steder'}</a>
   <h2>Hunder</h2>${klare.length > 1 ? klare.filter(x => x.id !== h.id).map(x => `<button class="full" style="margin-bottom:8px" data-gjor="bytt" data-id="${x.id}">Bytt til ${e(x.navn)}</button>`).join('') : ''}
@@ -468,9 +469,33 @@ function videreKart(nr) {
   h.klar = true; if (lagre()) { beskjed('Den første ukeplanen er klar'); ga('#/plan'); }
 }
 
+// Beskjærer til et lite kvadrat, så det tar lite plass. Posisjon og andre skjulte opplysninger i bildet følger ikke med.
+async function krympBilde(fil) {
+  const url = URL.createObjectURL(fil);
+  try {
+    const b = new Image(); b.src = url; await b.decode();
+    const s = Math.min(b.naturalWidth, b.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 480;
+    c.getContext('2d').drawImage(b, (b.naturalWidth - s) / 2, (b.naturalHeight - s) / 2, s, s, 0, 0, 480, 480);
+    const ut = c.toDataURL('image/jpeg', 0.8);
+    if (!ut.startsWith('data:image/jpeg')) throw new Error('Kunne ikke lage bilde');
+    return ut;
+  } finally { URL.revokeObjectURL(url); }
+}
 const GJOR = {
   'hopp-kart': b => videreKart(+b.dataset.nr),
   start(b) { const h = hund(), p = h.plan.okter.find(x => x.id === b.dataset.id), o = okt(h, p); startTur({ planId: p.id, type: o.type, stedId: o.sted?.id || null }); },
+  bilde() {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+    i.onchange = async () => {
+      if (!i.files[0]) return;
+      const h = hund(), gammelt = h.bilde;
+      try { h.bilde = await krympBilde(i.files[0]); } catch { return beskjed('Bildet kunne ikke leses. Prøv et annet.'); }
+      if (lagre()) beskjed('Bildet er lagret'); else if (gammelt) h.bilde = gammelt; else delete h.bilde;
+      tegn();
+    };
+    i.click();
+  },
+  'fjern-bilde'() { delete hund().bilde; lagre(); tegn(); },
   avslutt() { data.tur.slutt ||= Date.now(); if (lagre()) ga('#/logg/tur'); },
   fortsett() { delete data.tur.slutt; lagre(); tegn(); },
   'avbryt-tur'() { if (confirm('Vil du slette turen uten å loggføre den?')) { delete data.tur; lagre(); tegn(); } },

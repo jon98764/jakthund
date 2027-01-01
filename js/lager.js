@@ -19,6 +19,7 @@ export function kontroller(d) {
   const tall = x => x == null || typeof x === 'number', obs = o => FERDIGHETER[o.ferdighet] && tall(o.varighet) && (!o.vilt || VILT[o.vilt]);
   for (const [k, h] of Object.entries(d.hunder)) {
     krev(id(k) && h.id === k && typeof h.navn === 'string' && dato(h.fodt) && HOVEDMAL[h.mal] && HUNDETYPER[h.type] && (h.erfaring == null || ERFARING[h.erfaring]) && Number.isInteger(h.okter) && h.okter >= 1 && h.okter <= 6);
+    krev(h.bilde == null || (typeof h.bilde === 'string' && h.bilde.length < 1e6 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(h.bilde)));
     krev([h.vilt, h.tillegg, h.kartlegging, h.logger].every(Array.isArray) && h.vilt.every(v => VILT[v]) && h.tillegg.every(t => TILLEGGSMAL[t]));
     krev(h.kartlegging.every(o => obs(o) && dato(o.dato)));
     krev(h.logger.every(l => id(l.id) && dato(l.dato) && OKTTYPER[l.type] && tall(l.min) && tall(l.blod?.lengde) && (l.observasjoner || []).every(obs)));
