@@ -119,7 +119,7 @@ function begrunn(hund, v) {
   if (v.nivaa === null) return `Vi vet ennå ikke nok om ${navn}. Derfor er dette en observasjonsoppgave, ikke en prøve hunden skal bestå.`;
   const sist = `Siste observasjon av ${navn}: «${svar}».`;
   if (v.siste.nivaa === 0) return `${sist} Derfor gjør vi oppgaven enklere.`;
-  if (v.nivaa === 2) return `${sist} Det fungerer, så vi prøver det videre på trinn ${v.trinn} av 3.`;
+  if (v.nivaa === 2) return `${sist} Det fungerer, så vi bygger videre på det.`;
   let t = `${sist} Vi holder samme vanskelighetsgrad til du har flere gode observasjoner under like forhold.`;
   if (v.ferdighet === 'los' && ['jevn', 'pauser'].includes(v.siste.svar)) t += ' Losen teller ikke som sikker fremgang før du vet at hunden gikk på ønsket vilt.';
   return t;
@@ -291,7 +291,7 @@ export function radEtter(hund, logg, dato) {
     else if (n === 1) ut.push(`${navn}: på vei. Gjenta omtrent samme oppgave neste gang.`);
     else if (n === 2) {
       const like = v.alle.filter(x => x.kilde === 'logg' && nivaaFor(hund, x) === 2 && x.hjelp !== 'mye' && forhold(x) === forhold(logg)).length;
-      ut.push(like >= GRENSER.godeForOpprykk ? `${navn}: fungerer over flere økter. Du er på trinn ${v.trinn} av 3.` : `${navn}: fungerte bra. Én god økt er ikke nok til å øke vanskelighetsgraden, så bekreft det under like forhold.`);
+      ut.push(like >= GRENSER.godeForOpprykk ? `${navn}: fungerer over flere økter, så vi kan gjøre det litt vanskeligere.` : `${navn}: fungerte bra. Én god økt er ikke nok til å øke vanskelighetsgraden, så bekreft det under like forhold.`);
     }
     if (n === 0 && logg.fore === 'skare' && FERDIGHETER[o.ferdighet].jakt) ut.push('Det var skare eller is. Det holder dårlig på lukt og sliter på potene, så prøv på nytt på bedre føre før du legger for mye i det.');
   }

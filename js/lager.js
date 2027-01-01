@@ -27,6 +27,7 @@ export function kontroller(d) {
   d.steder ??= []; // finnes ikke i sikkerhetskopier fra første versjon
   krev(Array.isArray(d.steder) && d.steder.every(s => id(s.id) && typeof s.navn === 'string' && Array.isArray(s.bruk) && s.bruk.every(b => STEDBRUK[b]) && Array.isArray(s.vilt) && s.vilt.every(v => VILT[v])
     && MENGDE[s.mengde] && dato(s.mengdeDato) && TRYGT[s.trygt] && TILLATELSE[s.tillatelse] && (!s.tillatTil || dato(s.tillatTil))));
+  if (d.tur && !(d.hunder[d.tur.hundId] && Number.isFinite(d.tur.start) && OKTTYPER[d.tur.type])) delete d.tur;
   if (!d.hunder[d.aktiv]) d.aktiv = Object.keys(d.hunder)[0] || null;
   return d;
 }
