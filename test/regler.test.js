@@ -165,3 +165,26 @@ test('data fra første versjon kan fortsatt leses', async () => {
   const h = hund({ klar: true }); R.oppdaterPlan(h, D);
   assert.deepEqual(kontroller({ versjon: 1, aktiv: 'h', hunder: { h } }).steder, []);
 });
+
+// ---- Startnivå ----
+const startTur = (dato, sok, ferskt, uttak) => logg(dato, [{ ferdighet: 'sok', svar: sok }, ...(uttak ? [{ ferdighet: 'uttak', svar: uttak }] : [])], { ferskt, min: 50 });
+test('fersk hund får bare søkeoppgaven, og andre hunder merker ingenting', () => {
+  const h = hund({ erfaring: 'fersk', kartlegging: [kart('los', 'kort')] });
+  assert.deepEqual(R.ferdigheterFor(h), ['sok', 'tilbake', 'innkalling']);
+  for (const id of ['sok', 'los', 'spor']) assert.equal(okt(h, [], id).ovelse, 'sittesok');
+  assert.equal(okt(h, [sted('a')]).sted.id, 'a');
+  assert.equal(okt(h, [sted('a', { tillatelse: 'nei' })]).ovelse, 'nesearbeid');
+  assert.equal(R.ferdigheterFor(hund()).length, 7);
+  assert.equal(R.vurder(h, 'los').nivaa, 1, 'gamle svar er beholdt');
+});
+
+test('startnivået åpner spor og uttak, så los og tap', () => {
+  const h = hund({ erfaring: 'fersk', logger: [startTur('2027-01-02', 'egne', 'nei'), startTur('2027-01-03', 'egne', 'ja'), startTur('2027-01-05', 'naer', 'ja')] });
+  assert.equal(R.startStatus(h).nivaa, 1);
+  const l = startTur('2027-01-06', 'egne', 'ja'); h.logger.push(l);
+  assert.equal(R.startStatus(h).nivaa, 2);
+  assert.match(R.radEtter(h, l, '2027-01-06').join(), /Nytt nivå/);
+  assert.ok(R.ferdigheterFor(h).includes('uttak') && !R.ferdigheterFor(h).includes('los'));
+  h.logger.push(startTur('2027-01-08', 'egne', 'ja', 'trolig'), startTur('2027-01-09', 'egne', 'ja', 'ja'));
+  assert.equal(R.ferdigheterFor(h).length, 7);
+});

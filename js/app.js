@@ -39,7 +39,7 @@ const losFelter = (pre, o, h) => `<div data-losfelt ${o.svar && !['ikke', 'usikk
   ${felt('Omtrent hvor mange minutter?', `<input name="${pre}varighet" type="number" inputmode="numeric" min="1" max="600" value="${e(o.varighet)}">`)}</div>`;
 const ferdighetValg = (f, pre, o, h) => {
   const x = I.FERDIGHETER[f];
-  return `<div data-ferdighet="${f}">${gruppe(e(x.spor), valg(pre + 'svar', [...x.valg.map(v => v.slice(0, 2)), ['ikke', 'Ikke observert', 'Det skjedde ikke, eller du så det ikke'], ['usikker', 'Usikker', 'Du så noe, men vet ikke hva det betydde']], o.svar, { loddrett: true }), x.hjelp)}${f === 'los' ? losFelter(pre, o, h) : ''}</div>`;
+  return `<div data-ferdighet="${f}">${gruppe(e(R.startStatus(h).nivaa === 1 && x.startSpor || x.spor), valg(pre + 'svar', [...x.valg.map(v => v.slice(0, 2)), ['ikke', 'Ikke observert', 'Det skjedde ikke, eller du så det ikke'], ['usikker', 'Usikker', 'Du så noe, men vet ikke hva det betydde']], o.svar, { loddrett: true }), x.hjelp)}${f === 'los' ? losFelter(pre, o, h) : ''}</div>`;
 };
 const lesObs = (fd, pre, ferdighet) => {
   const svar = fd.get(pre + 'svar'); if (!svar) return null;
@@ -71,6 +71,7 @@ function profilSkjema(h, ny) {
   ${felt('Eller omtrentlig alder i år', `<input name="alder" inputmode="decimal" placeholder="For eksempel 2,5" value="${h.omtrentlig ? String(Math.round(a / 1.2) / 10).replace('.', ',') : ''}">`)}
   ${felt('Rase eller blanding', `<input name="rase" maxlength="60" autocomplete="off" value="${e(h.rase)}">`)}
   ${gruppe('Hundetype', valg('type', par(I.HUNDETYPER), h.type))}
+  ${gruppe('Hvor mye jakterfaring har hunden?', valg('erfaring', par(I.ERFARING), h.erfaring, { loddrett: true }), 'En helt fersk drivende hund starter med å søke selv. Resten åpnes når den er klar.')}
   ${felt('Mankehøyde i cm (valgfritt)', `<input name="hoyde" type="number" inputmode="numeric" min="15" max="100" value="${e(h.hoyde)}">`)}
   ${gruppe('Hvor mange økter vil du ha per uke?', valg('okter', [1, 2, 3, 4, 5, 6].map(n => [String(n), String(n)]), h.okter ? String(h.okter) : null), 'Turer og jogg i bånd teller med.')}
   ${gruppe('Hvor lang tur i raskt tempo går hunden uten å bli sliten?', valg('kondisjon', [...par(I.KONDISJON), ['', 'Usikker']], h.kondisjon ?? (ny ? null : '')))}
@@ -107,7 +108,7 @@ function kartlegging(h, nr, enkelt) {
 
 // ---- I dag ----
 const stedLinje = o => o.sted ? `<div class="hvorfor"><p><b>Foreslått sted: ${e(o.sted.navn)}</b></p>${o.stedHvorfor ? `<p>${e(o.stedHvorfor)}</p>` : ''}</div>` : '';
-const viltKnapp = (o, p) => p.lite ? `<button class="full" style="margin-bottom:10px" data-gjor="lite-angre" data-id="${p.id}">Det er vilt her likevel</button>` : o.krever ? `<button class="full" style="margin-bottom:10px" data-gjor="lite" data-id="${p.id}">Lite vilt her nå</button>` : '';
+const viltKnapp = (o, p) => p.lite ? `<button class="full" style="margin-bottom:10px" data-gjor="lite-angre" data-id="${p.id}">Det er vilt her likevel</button>` : o.krever || (o.ovelse === 'sittesok' && o.sted) ? `<button class="full" style="margin-bottom:10px" data-gjor="lite" data-id="${p.id}">Lite vilt her nå</button>` : '';
 const oktInnhold = o => `${stedLinje(o)}<p><b>Mål:</b> ${e(o.mal)}</p><p>${e(o.gjor)}</p>
   ${o.se.length ? `<h3>Legg merke til</h3><ul>${o.se.map(s => `<li>${e(s)}</li>`).join('')}</ul>` : ''}
   <div class="hvorfor"><p><b>Hvorfor denne økta?</b></p><p>${e(o.hvorfor || 'Den gir variasjon og grunnlag for jakttreningen.')}</p></div>
@@ -121,6 +122,11 @@ function varsler(h) {
   ${R.regelvarsler(h).map(t => `<div class="varsel">${e(t)} <a href="#/hund">Endre</a></div>`).join('')}`;
 }
 
+function startKort(h) {
+  const s = R.startStatus(h), G = R.GRENSER, av = (n, m) => `${Math.min(n, m)} av ${m}`; if (s.nivaa === 3) return '';
+  return s.nivaa === 1 ? `<div class="kort"><b>Startnivå: søke på egen hånd</b><p>Spor og uttak åpnes når dere har hatt:</p><ul><li>${av(s.sok, G.startEgetSok)} turer der hunden gikk ut selv${s.sok >= G.startEgetSok && s.dager < G.startDager ? ', men det må være på minst to ulike dager' : ''}</li><li>${av(s.vilt, G.startVilt)} turer med vilt eller ferske spor</li></ul></div>`
+    : `<div class="kort"><b>Nivå 2: spor og uttak</b><p>Los og arbeid ved tap åpnes når hunden har fått vilt på beina på ${G.startUttak} turer. Nå: ${av(s.uttak, G.startUttak)}.</p></div>`;
+}
 function idag(h) {
   const d = R.iDag(), p = R.nesteOkt(h, d), fokus = R.prioriter(h)[0];
   if (R.helsestopp(h)) {
@@ -129,8 +135,9 @@ function idag(h) {
   }
   const o = p && okt(h, p);
   const glemt = h.plan.okter.filter(x => x.status === 'planlagt' && x.dato < d && R.dagerMellom(x.dato, d) <= 7);
-  return `<h1>${e(h.navn)}</h1><p class="dus">Ukens fokus: <b>${I.FERDIGHETER[fokus.ferdighet].navn}</b>, ${R.vurderingstekst(fokus).toLowerCase()}</p>
+  return `<h1>${e(h.navn)}</h1>${startKort(h) || `<p class="dus">Ukens fokus: <b>${I.FERDIGHETER[fokus.ferdighet].navn}</b>, ${R.vurderingstekst(fokus).toLowerCase()}</p>`}
   ${varsler(h)}
+  ${h.mal === 'drivende' && !h.erfaring ? `<div class="kort"><b>Er ${e(h.navn)} helt fersk på jakt?</b><p>Da starter dere enkelt: Sett deg i skogen og la hunden søke. Spor, los og resten kommer senere. Det du har lagret, blir værende.</p><div class="knapper"><button class="primar" data-gjor="erfaring" data-v="fersk">Ja, start enkelt</button><button data-gjor="erfaring" data-v="noe">Nei</button></div></div>` : ''}
   ${o ? `<section class="hoved"><div class="rad"><span class="dus">${naar(p.dato)}</span>${o.merke ? `<span class="merke">${o.merke}</span>` : ''}</div>
   <h2>${e(o.tittel)}</h2><p class="dus">Omtrent ${o.min} minutter</p>${oktInnhold(o)}${viltKnapp(o, p)}
   <a class="knapp primar full" href="#/logg/plan/${p.id}">Loggfør økta</a></section>` : ''}
@@ -167,10 +174,12 @@ function nyLogg(h, planId) {
 }
 // Ferdighetene loggen spør om, den viktigste først. Uten ferske spor droppes alt som krever vilt.
 function loggFerdigheter(h, l) {
-  const alle = R.ferdigheterFor(h);
+  // Svar som allerede ligger i loggen, vises alltid, også om ferdigheten ikke er åpnet ennå.
+  const apne = R.ferdigheterFor(h).filter(x => l.type !== 'slipp' || x !== 'innkalling' || R.startStatus(h).nivaa > 1);
+  const alle = I.FERDIGHETER_FOR_MAL[h.mal].filter(x => apne.includes(x) || l.observasjoner.some(o => o.ferdighet === x));
   let f = l.type === 'slipp' ? alle : l.type === 'ovelse' ? I.OKTTYPER.ovelse.ferdigheter.filter(x => alle.includes(x) || x === l.fokus || x === 'innkalling') : [];
   if (l.ferskt === 'nei') f = f.filter(x => !I.OVELSER[x].krever);
-  const fokus = f.includes(l.fokus) ? l.fokus : l.type === 'ovelse' ? 'innkalling' : l.ferskt === 'nei' && f.includes('sok') ? 'sok' : R.prioriter(h).map(v => v.ferdighet).find(x => f.includes(x));
+  const fokus = f.includes(l.fokus) ? l.fokus : l.type === 'ovelse' ? 'innkalling' : (l.ferskt === 'nei' || R.startStatus(h).nivaa === 1) && f.includes('sok') ? 'sok' : R.prioriter(h).map(v => v.ferdighet).find(x => f.includes(x));
   return f.length ? [fokus, ...f.filter(x => x !== fokus)] : [];
 }
 function loggSkjema(h, l) {
@@ -242,6 +251,7 @@ function fremgang(h) {
       <h3>Anbefaling</h3><p>${e(o.gjor)}</p>
       <a class="knapp" href="#/kartlegg/${f}">Oppdater status</a></div></details>`;
   }).join('')}
+  ${R.startStatus(h).nivaa < 3 ? `<p class="dus">Kommer senere: ${I.FERDIGHETER_FOR_MAL[h.mal].filter(f => !R.ferdigheterFor(h).includes(f)).map(f => I.FERDIGHETER[f].navn.toLowerCase()).join(', ')}. Tidligere svar er lagret.</p>` : ''}
   <h2>Alle økter</h2>${logger.length ? `<div class="kort"><ul class="tidslinje">${logger.map(l => `<li><a href="#/logg/rediger/${l.id}"><b>${I.OKTTYPER[l.type].navn}</b></a> ${[l.min && `${l.min} minutter`, l.blod?.lengde && `${l.blod.lengde} meter`, l.blod?.liggetid != null && `${String(l.blod.liggetid).replace('.', ',')} timer gammelt`].filter(Boolean).join(', ')}<br><span class="dus liten">${datoTekst(l.dato)}${l.stedId && stedNavn(l.stedId) ? ', ' + e(stedNavn(l.stedId)) : ''}</span>${l.tekst ? `<br>${e(l.tekst)}` : ''}</li>`).join('')}</ul></div>` : '<p class="dus">Du har ikke loggført noen økter ennå.</p>'}
   ${UTKAST}`;
 }
@@ -280,7 +290,7 @@ function stedSkjema(s) {
 function hundSide(h) {
   const a = R.alderMnd(h, R.iDag()), klare = Object.values(data.hunder);
   return `<h1>${e(h.navn)}</h1><p class="dus">${[h.rase, a < 24 ? `${a} måneder` : `${Math.floor(a / 12)} år`, I.HUNDETYPER[h.type]].filter(Boolean).map(e).join(', ')}</p>
-  <div class="kort"><p><b>Hovedmål:</b> ${I.HOVEDMAL[h.mal].navn}</p><p><b>Ønsket vilt:</b> ${h.vilt.map(v => I.VILT[v].navn).join(', ') || 'Ikke valgt'}</p><p><b>Tilleggsmål:</b> ${h.tillegg.map(t => I.TILLEGGSMAL[t].navn).join(', ') || 'Ingen'}</p>
+  <div class="kort"><p><b>Hovedmål:</b> ${I.HOVEDMAL[h.mal].navn}</p>${h.erfaring ? `<p><b>Jakterfaring:</b> ${I.ERFARING[h.erfaring].navn}</p>` : ''}<p><b>Ønsket vilt:</b> ${h.vilt.map(v => I.VILT[v].navn).join(', ') || 'Ikke valgt'}</p><p><b>Tilleggsmål:</b> ${h.tillegg.map(t => I.TILLEGGSMAL[t].navn).join(', ') || 'Ingen'}</p>
   <div class="knapper"><a class="knapp" href="#/profil">Endre hund</a><a class="knapp" href="#/mal">Endre mål</a></div></div>
   ${R.regelvarsler(h).map(t => `<div class="varsel">${e(t)}</div>`).join('')}
   <h2>Mine steder</h2><a class="knapp full" href="#/steder">${data.steder.length ? `Se steder (${data.steder.length})` : 'Legg inn steder'}</a>
@@ -346,8 +356,9 @@ const SKJEMA = {
     if (!fodtInn && !alder) return feil(form, 'Fyll inn fødselsdato eller omtrentlig alder.');
     if (fodtInn && (fodtInn > d || fodtInn < R.pluss(d, -365 * 25))) return feil(form, 'Sjekk fødselsdatoen.');
     if (!fd.get('type')) return feil(form, 'Velg hundetype.');
+    if (!fd.get('erfaring') && (location.hash === '#/ny' || !hund()?.klar)) return feil(form, 'Velg hvor mye jakterfaring hunden har.');
     if (!fd.get('okter')) return feil(form, 'Velg antall økter per uke.');
-    const felter = { navn, fodt: fodtInn || R.pluss(d, -Math.round(alder * 365.25)), omtrentlig: !fodtInn, rase: fd.get('rase').trim(), type: fd.get('type'), hoyde: tall(fd.get('hoyde'), 15, 100), okter: +fd.get('okter'), kondisjon: fd.get('kondisjon') || null };
+    const felter = { navn, fodt: fodtInn || R.pluss(d, -Math.round(alder * 365.25)), omtrentlig: !fodtInn, rase: fd.get('rase').trim(), type: fd.get('type'), erfaring: fd.get('erfaring') || undefined, hoyde: tall(fd.get('hoyde'), 15, 100), okter: +fd.get('okter'), kondisjon: fd.get('kondisjon') || null };
     const ny = location.hash === '#/ny' || !hund();
     if (ny) {
       const id = L.nyId();
@@ -391,7 +402,7 @@ const SKJEMA = {
     const h = hund(), l = lesLogg(form, h, utkast.l), antall = loggFerdigheter(h, l).length;
     if (l.dato && l.dato <= R.iDag() && antall && (utkast.steg || 0) <= antall) { utkast.l = l; utkast.steg = (utkast.steg || 0) + 1; return tegn(); }
     if (!l.dato || l.dato > R.iDag()) return feil(form, 'Velg en dato som ikke er fram i tid.');
-    const gjelder = l.type === 'slipp' ? R.ferdigheterFor(h).filter(f => l.ferskt !== 'nei' || !I.OVELSER[f].krever) : l.type === 'ovelse' ? I.OKTTYPER.ovelse.ferdigheter : [];
+    const gjelder = l.type === 'slipp' ? I.FERDIGHETER_FOR_MAL[h.mal].filter(f => l.ferskt !== 'nei' || !I.OVELSER[f].krever) : l.type === 'ovelse' ? I.OKTTYPER.ovelse.ferdigheter : [];
     l.observasjoner = l.observasjoner.filter(o => gjelder.includes(o.ferdighet));
     if (l.type !== 'blodspor') delete l.blod;
     if (!['slipp', 'blodspor'].includes(l.type)) delete l.fore;
@@ -426,8 +437,9 @@ const GJOR = {
     // Er et sted foreslått, noteres det der. Da kan et annet sted bli foreslått i stedet.
     if (s) Object.assign(s, { mengde: 'lite', mengdeDato: R.iDag(), mengdeTid: Date.now() }); else p.lite = true;
     lagre(); const o = okt(h, p);
-    beskjed(o.byttet ? 'Økta er byttet til en rolig søkstur' : o.sted ? `Prøv ${o.sted.navn} i stedet` : 'Lagret'); tegn();
+    beskjed(o.byttet ? 'Økta er byttet til en rolig søkstur' : s && o.sted === s ? 'Notert. Legg gjerne inn flere steder.' : o.sted ? `Prøv ${o.sted.navn} i stedet` : 'Lagret'); tegn();
   },
+  erfaring(b) { hund().erfaring = b.dataset.v; lagre(); tegn(); },
   'lite-angre'(b) { delete hund().plan.okter.find(x => x.id === b.dataset.id).lite; lagre(); tegn(); },
   'slett-sted'() {
     const id = document.querySelector('form').dataset.id, s = data.steder.find(x => x.id === id);

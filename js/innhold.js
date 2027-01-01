@@ -55,7 +55,7 @@ export const REGLER_SJEKKET = '1. januar 2027';
 export const FERDIGHETER = {
   sok: {
     navn: 'Søk', jakt: true,
-    spor: 'Hvordan lette hunden etter vilt?',
+    spor: 'Hvordan lette hunden etter vilt?', startSpor: 'Gikk hunden ut på egen hånd?',
     hjelp: 'Se etter hvor langt ut den går, og om den kommer innom deg igjen uten at du kaller.',
     valg: [
       ['egne', 'Gikk egne runder og kom innom meg', 2],
@@ -297,6 +297,19 @@ OVELSER.sokstur = {
   mal: 'Hunden får lete på egen hånd, selv om dere ikke finner vilt.',
   trinn: ['Slipp i det beste terrenget du har tilgang til, gjerne langs skogkanter, tett ungskog eller bekker. Gå rolig, og stopp i 5–10 minutter av gangen. Ikke led hunden mot noe.'],
   se: ['Hvor lenge er hunden ute på hver runde?', 'Kommer den innom deg av seg selv?'],
+};
+
+// Den eneste slippøkta på startnivået for helt ferske drivende hunder.
+OVELSER.sittesok = {
+  tittel: 'Sett deg i skogen og la hunden søke', type: 'slipp', min: 60, loggFokus: 'sok',
+  mal: 'Hunden tør og vil gå ut og lete på egen hånd.',
+  trinn: ['Gå rolig inn et stykke, slipp hunden og sett deg i 15–20 minutter. Vær stille, og la den gå ut når den vil. Blir den hos deg, går du 100–200 meter og setter deg igjen. Er den ute og jobber, blir du der du er. Ros den rolig når den kommer innom, og avslutt mens den fortsatt har lyst.'],
+  se: ['Går hunden ut uten at du ber den om det?', 'Kommer den innom eller tilbake av seg selv?'],
+};
+export const ERFARING = {
+  fersk: { navn: 'Helt fersk', om: 'Har knapt vært sluppet på jakt eller funnet vilt selv.' },
+  noe: { navn: 'Litt erfaring', om: 'Søker selv og har funnet vilt noen ganger.' },
+  erfaren: { navn: 'Erfaren', om: 'Har jaktet en eller flere sesonger.' },
 };
 
 // ---- Steder ----

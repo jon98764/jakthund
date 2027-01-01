@@ -12,6 +12,10 @@ export const GRENSER = {
   kortTidUng: 30,           // maks foreslåtte minutter for ung hund
   hardTurMin: 90,           // slipp på minst så mange minutter gir rolig dag etterpå
   maksKondisjonMin: 120,
+  startEgetSok: 3,          // startnivå: turer der hunden søkte selv ...
+  startDager: 2,            // ... fordelt på minst så mange dager
+  startVilt: 2,             // ... og turer med vilt eller ferske spor, før spor og uttak åpnes
+  startUttak: 2,            // turer med sikkert eller trolig uttak før los og tap åpnes
   liteViltDager: 21,        // så lenge regnes «lite vilt» på et sted som ferskt
 };
 
@@ -29,7 +33,21 @@ export const alderMnd = (hund, dato) => {
 export const baandtvang = dato => { const md = dato.slice(5); return md >= '04-01' && md <= '08-20'; };
 export const kanSlippes = (hund, dato) => !baandtvang(dato) && alderMnd(hund, dato) >= GRENSER.minAlderSlippMnd;
 
-export const ferdigheterFor = hund => FERDIGHETER_FOR_MAL[hund.mal];
+// ---- Startnivå for helt ferske drivende hunder ----
+// 1 = bare søke selv, 2 = spor og uttak er åpnet, 3 = alt er åpent. Regnes ut fra historikken.
+export function startStatus(hund) {
+  if (hund.mal !== 'drivende' || hund.erfaring !== 'fersk') return { nivaa: 3 };
+  const turer = hund.logger.filter(l => l.type === 'slipp'), har = (l, f, svar) => (l.observasjoner || []).some(o => o.ferdighet === f && svar.includes(o.svar));
+  const egne = turer.filter(l => har(l, 'sok', ['egne', 'utenkontakt'])), sok = egne.length, dager = new Set(egne.map(l => l.dato)).size;
+  const vilt = turer.filter(l => l.ferskt === 'ja').length, uttak = turer.filter(l => har(l, 'uttak', ['ja', 'trolig'])).length;
+  const to = sok >= GRENSER.startEgetSok && dager >= GRENSER.startDager && vilt >= GRENSER.startVilt;
+  return { nivaa: !to ? 1 : uttak >= GRENSER.startUttak ? 3 : 2, sok, dager, vilt, uttak };
+}
+const APNES = { 1: ['sok', 'tilbake', 'innkalling'], 2: ['sok', 'spor', 'uttak', 'tilbake', 'innkalling'] };
+export const ferdigheterFor = hund => {
+  const alle = FERDIGHETER_FOR_MAL[hund.mal], apne = APNES[startStatus(hund).nivaa];
+  return apne ? alle.filter(f => apne.includes(f)) : alle;
+};
 
 // ---- Observasjoner ----
 // En los teller bare som «fungerer» når viltet er kjent og ønsket. Lang los alene er ikke nok.
@@ -251,7 +269,18 @@ export function radEtter(hund, logg, dato) {
     ut.push('Blodsporet er lagret for seg, og vurderingen av jaktarbeidet er ikke endret.');
   }
   if (logg.type === 'slipp' && logg.ferskt === 'nei') ut.push('Dere fant ikke ferske spor. Det sier lite om hvor flink hunden er, så vurderingen av spor, uttak, los og tap er ikke endret.');
+  const start = startStatus(hund), forrige = startStatus({ ...hund, logger: hund.logger.filter(l => l.id !== logg.id) });
+  if (logg.type === 'slipp' && start.nivaa > forrige.nivaa) ut.push(start.nivaa === 2
+    ? 'Nytt nivå: Hunden søker selv og har begynt å finne vilt. Nå tar vi med sporarbeid og uttak.'
+    : 'Nytt nivå: Hunden har fått vilt på beina flere ganger. Nå tar vi med los og arbeid ved tap.');
   for (const o of logg.observasjoner || []) {
+    if (start.nivaa === 1 && o.ferdighet === 'sok') {
+      if (o.svar === 'naer') ut.push('Det er helt vanlig at en fersk hund holder seg hos deg. Sitt stille litt lenger neste gang, og ikke send den ut.');
+      else if (o.svar === 'egne') ut.push('Hunden gikk ut på egen hånd og kom innom igjen. Det er akkurat dette vi vil ha. Gjør det samme neste gang.');
+      else if (o.svar === 'utenkontakt') ut.push('Hunden gikk ut på egen hånd, men kom ikke innom. Bli mest mulig på samme sted, så den vet hvor du er, og ha peiler på.');
+      else if (o.svar === 'varierer') ut.push('Hunden er på vei ut på egen hånd. Gjør det samme neste gang, og gi den god tid.');
+      continue;
+    }
     const navn = FERDIGHETER[o.ferdighet].navn, n = nivaaFor(hund, o), v = vurder(hund, o.ferdighet);
     if (o.ferdighet === 'los' && o.vilt && !hund.vilt.includes(o.vilt)) {
       ut.push(`Losen gikk på ${VILT[o.vilt].navn.toLowerCase()}, som ikke er ønsket vilt. Ikke beløn den, ta hunden rolig inn når du kan, og velg et terreng med mer av ønsket vilt neste gang.`);
@@ -340,6 +369,9 @@ export function velgSted(hund, ovelse, dato, steder, logger) {
 // Økta slik den vises: tilpasset stedene og om det er lite vilt nå. Selve planen endres ikke.
 export function oktFor(hund, p, steder, logger) {
   let id = p.ovelse, hvorfor = p.hvorfor;
+  if (OVELSER[id].type === 'slipp' && startStatus(hund).nivaa === 1) {
+    id = 'sittesok'; hvorfor = 'Hunden er fersk og trenger først og fremst å få være i skogen og lete selv. Spor, los og resten venter vi med.';
+  }
   if (OVELSER[id].type === 'hvile') return lagOkt(hund, id, p.dato, hvorfor);
   let valgt = velgSted(hund, id, p.dato, steder, logger);
   if (OVELSER[id].type === 'slipp' && valgt.status === 'ingen') {

@@ -1,5 +1,5 @@
 // LAGRING – alt ligger i nettleseren på denne enheten. Ingenting sendes ut.
-import { HOVEDMAL, TILLEGGSMAL, HUNDETYPER, VILT, OKTTYPER, FERDIGHETER, OVELSER, STEDBRUK, MENGDE, TRYGT, TILLATELSE } from './innhold.js';
+import { HOVEDMAL, TILLEGGSMAL, HUNDETYPER, VILT, OKTTYPER, FERDIGHETER, OVELSER, STEDBRUK, MENGDE, TRYGT, TILLATELSE, ERFARING } from './innhold.js';
 const NOKKEL = 'jakthund.v1';
 const TOM = { versjon: 1, aktiv: null, hunder: {}, steder: [] };
 
@@ -18,7 +18,7 @@ export function kontroller(d) {
   krev(d?.versjon === 1 && d.hunder && typeof d.hunder === 'object');
   const tall = x => x == null || typeof x === 'number', obs = o => FERDIGHETER[o.ferdighet] && tall(o.varighet) && (!o.vilt || VILT[o.vilt]);
   for (const [k, h] of Object.entries(d.hunder)) {
-    krev(id(k) && h.id === k && typeof h.navn === 'string' && dato(h.fodt) && HOVEDMAL[h.mal] && HUNDETYPER[h.type] && Number.isInteger(h.okter) && h.okter >= 1 && h.okter <= 6);
+    krev(id(k) && h.id === k && typeof h.navn === 'string' && dato(h.fodt) && HOVEDMAL[h.mal] && HUNDETYPER[h.type] && (h.erfaring == null || ERFARING[h.erfaring]) && Number.isInteger(h.okter) && h.okter >= 1 && h.okter <= 6);
     krev([h.vilt, h.tillegg, h.kartlegging, h.logger].every(Array.isArray) && h.vilt.every(v => VILT[v]) && h.tillegg.every(t => TILLEGGSMAL[t]));
     krev(h.kartlegging.every(o => obs(o) && dato(o.dato)));
     krev(h.logger.every(l => id(l.id) && dato(l.dato) && OKTTYPER[l.type] && tall(l.min) && tall(l.blod?.lengde) && (l.observasjoner || []).every(obs)));
