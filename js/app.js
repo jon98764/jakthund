@@ -2,6 +2,7 @@
 import * as I from './innhold.js';
 import * as R from './regler.js';
 import * as L from './lager.js';
+import * as T from './tips.js';
 
 const app = document.getElementById('app'), meny = document.getElementById('meny');
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -111,9 +112,11 @@ const viltKnapp = (o, p) => p.lite ? `<button class="full" data-gjor="lite-angre
 const meta = o => `<p class="meta">${o.sted ? `<span>${e(o.sted.navn)}</span>` : ''}<span>${o.min} minutter</span></p>`;
 const forsteSetning = t => t.split(/(?<=\.)\s/)[0];
 // Det viktigste vises først. Resten ligger bak ett trykk.
+const tipsLenke = o => { const t = T.tipsForOvelse(hund(), o.ovelse); return t ? `<a class="tipslenke" href="#/tips/${t.id}">Tips: ${t.tittel}</a>` : ''; };
 const oktDetaljer = (o, apen) => `<details ${apen ? 'open' : ''}><summary>Slik gjør dere det</summary><div><p>${e(o.gjor)}</p>
     ${o.se.length ? `<h3>Legg merke til</h3><ul>${o.se.map(s => `<li>${e(s)}</li>`).join('')}</ul>` : ''}</div></details>
   <details><summary>Hvorfor denne økta?</summary><div><p>${e(o.hvorfor || o.mal)}</p>${o.sted && o.stedHvorfor ? `<p><b>${e(o.sted.navn)}:</b> ${e(o.stedHvorfor)}</p>` : ''}${o.videre ? `<p>${e(o.videre)}</p>` : ''}</div></details>
+  ${tipsLenke(o)}
   ${o.type === 'slipp' ? `<details><summary>Sjekk før du slipper</summary><div><ul>${I.SJEKKLISTE.map(s => `<li>${s}</li>`).join('')}</ul></div></details>` : ''}`;
 
 function varsler(h) {
@@ -148,7 +151,7 @@ function idag(h) {
   ${startKort(h) || `<p class="dus">Ukens fokus: <b>${I.FERDIGHETER[fokus.ferdighet].navn}</b></p>`}
   ${data.steder.length ? '' : '<div class="kort"><b>Hvor trener dere?</b><p>Legg inn stedene dine, så kan appen foreslå hvor dere bør dra.</p><a class="knapp" href="#/sted/ny">Legg til sted</a></div>'}
   ${glemt.length ? `<h2>Ikke loggført</h2>${glemt.map(x => `<div class="kort"><b>${e(okt(h, x).tittel)}</b><p class="dus liten">${naar(x.dato)}</p><div class="knapper"><a class="knapp" href="#/logg/plan/${x.id}">Loggfør</a><button data-gjor="hopp" data-id="${x.id}">Hopp over</button></div></div>`).join('')}` : ''}
-  <a class="knapp lenke full" href="#/start">Gjør noe annet</a>
+  <a class="knapp lenke full" href="#/start">Gjør eller loggfør noe annet</a>
   ${o ? `<div class="bunn">${o.type === 'hvile' ? `<a class="knapp primar" href="#/logg/plan/${p.id}">Loggfør</a>` : `<button class="primar" data-gjor="start" data-id="${p.id}">Start ${o.type === 'ovelse' ? 'økta' : 'turen'}</button><a class="knapp" href="#/logg/plan/${p.id}">Loggfør</a>`}</div>` : ''}`;
 }
 
@@ -316,6 +319,27 @@ function stedSkjema(s) {
   <div class="rad"><a class="knapp lenke" href="#/steder">Avbryt</a>${s.id ? '<button type="button" class="lenke slett" data-gjor="slett-sted">Slett stedet</button>' : ''}</div></form>`;
 }
 
+// ---- Tips ----
+const tipsListe = liste => `<div class="liste">${liste.map(t => `<a class="okt" href="#/tips/${t.id}"><span></span><span><b>${t.tittel}</b><small>${t.kort}</small></span></a>`).join('')}</div>`;
+const tipsTreff = s => { const l = T.sokTips(s); return l.length ? tipsListe(l) : '<p>Ingen treff. Prøv et annet ord, for eksempel «innkalling» eller «poter».</p>'; };
+function tipsSide(h) {
+  const p = R.nesteOkt(h, R.iDag()), egne = T.foreslaTips(h, p && okt(h, p).ovelse, R.alderMnd(h, R.iDag()));
+  // Tips for hundens eget mål kommer før de andre jaktformene.
+  const jakt = ['drivende', 'fugl', 'storvilt'], rekke = Object.keys(T.KATEGORIER).sort((a, b) => (jakt.includes(a) && a !== h.mal) - (jakt.includes(b) && b !== h.mal));
+  return `<h1>Tips</h1><label class="felt"><span>Søk i tips</span><input type="search" data-tipssok autocomplete="off" enterkeyhint="search"></label><div id="tipstreff" hidden></div>
+  <div id="tipsalle">${egne.length ? `<h2>Passer for ${e(h.navn)} nå</h2>${tipsListe(egne)}` : ''}
+  <h2>Alle temaer</h2>${rekke.map(k => `<details><summary>${T.KATEGORIER[k]}</summary><div>${tipsListe(T.TIPS.filter(t => t.kat === k))}</div></details>`).join('')}
+  <p class="dus liten">Rådene er generelle og et utkast. De erstatter ikke instruktør eller veterinær.</p></div>`;
+}
+function tipsArtikkel(t) {
+  const flere = T.TIPS.filter(x => x.kat === t.kat && x !== t).slice(0, 3);
+  return `<p class="dus">${T.KATEGORIER[t.kat]}</p><h1>${t.tittel}</h1><p class="ingress">${t.kort}</p>
+  <h2>Gjør dette</h2><ul class="raad">${t.gjor.map(g => `<li>${g}</li>`).join('')}</ul>
+  <div class="varsel"><b>Husk:</b> ${t.unnga}</div>
+  ${t.kat === 'trygg' ? `<ul>${I.LENKER.map(([n, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join('')}</ul>` : ''}
+  ${flere.length ? `<h2>Les også</h2>${tipsListe(flere)}` : ''}<a class="knapp full" href="#/tips">Alle tips</a>`;
+}
+
 // ---- Hund og innstillinger ----
 function hundSide(h) {
   const a = R.alderMnd(h, R.iDag()), klare = Object.values(data.hunder);
@@ -332,14 +356,14 @@ function hundSide(h) {
   <h2>Dine data</h2><div class="kort"><p>Alt ligger bare i denne nettleseren. Sletter du nettleserdata eller bytter telefon, blir det borte. Ta derfor en sikkerhetskopi av og til.</p>
   <div class="knapper"><button data-gjor="eksporter">Lagre sikkerhetskopi</button><button data-gjor="importer">Hent sikkerhetskopi</button></div>
   <div class="knapper"><button class="lenke slett" data-gjor="slett-hund">Slett ${e(h.navn)}</button><button class="lenke slett" data-gjor="slett-alt">Slett alt og start på nytt</button></div></div>
-  <h2>Om innholdet</h2><p class="dus">Øvelser, spørsmål og regler for neste steg er et utkast. De er ikke gjennomgått av en instruktør, og erstatter ikke råd fra instruktør eller veterinær.</p>`;
+  <h2>Om innholdet</h2><p class="dus">Øvelser, tips, spørsmål og regler for neste steg er et utkast. De er ikke gjennomgått av en instruktør, og erstatter ikke råd fra instruktør eller veterinær.</p>`;
 }
 
 // ---- Navigasjon ----
-const IKON = { idag: '<path d="M4 11l8-7 8 7v9H4z"/>', plan: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>', logg: '<path d="M12 5v14M5 12h14"/>', fremgang: '<path d="M4 19l5-6 4 3 7-9"/>', hund: '<path d="M6 4v7a6 6 0 0012 0V4l-4 3h-4zM10 11v.1M14 11v.1"/>' };
+const IKON = { idag: '<path d="M4 11l8-7 8 7v9H4z"/>', plan: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>', tips: '<path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9V15h7v-1.1A6 6 0 0012 3z"/>', fremgang: '<path d="M4 19l5-6 4 3 7-9"/>', hund: '<path d="M6 4v7a6 6 0 0012 0V4l-4 3h-4zM10 11v.1M14 11v.1"/>' };
 function tegnMeny(aktiv) {
   const h = hund(); meny.hidden = !h?.klar || aktiv === 'ny' || aktiv === 'kart'; if (meny.hidden) return;
-  meny.innerHTML = [['idag', 'I dag'], ['plan', 'Plan'], ['logg', 'Logg'], ['fremgang', 'Fremgang'], ['hund', 'Hund']].map(([k, t]) => `<a class="${k}" href="#/${k === 'logg' ? 'logg/ny' : k}"${aktiv === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IKON[k]}</svg>${t}</a>`).join('');
+  meny.innerHTML = [['idag', 'I dag'], ['plan', 'Plan'], ['tips', 'Tips'], ['fremgang', 'Fremgang'], ['hund', 'Hund']].map(([k, t]) => `<a class="${k}" href="#/${k}"${aktiv === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IKON[k]}</svg>${t}</a>`).join('');
 }
 function tegn(beholdRulling) {
   if (!data) {
@@ -362,6 +386,7 @@ function tegn(beholdRulling) {
     case 'fremgang': html = fremgang(h); break;
     case 'steder': html = stederSide(); side = 'hund'; break;
     case 'sted': { const s = data.steder.find(x => x.id === a); html = a === 'ny' ? stedSkjema({}) : s ? stedSkjema(s) : stederSide(); side = 'hund'; break; }
+    case 'tips': { const t = T.TIPS.find(x => x.id === a); html = t ? tipsArtikkel(t) : tipsSide(h); break; }
     case 'hund': html = hundSide(h); break;
     case 'resultat': { const l = h.logger.find(x => x.id === a); html = l ? resultat(h, l) : idag(h); break; }
     case 'logg': {
@@ -573,6 +598,11 @@ document.addEventListener('change', ev => {
   }
   if (t.name?.endsWith('svar')) { const l = t.closest('[data-ferdighet]')?.querySelector('[data-losfelt]'); if (l) l.hidden = ['ikke', 'usikker', 'ingen'].includes(t.value); }
   if (t.form?.dataset.skjema === 'logg' && utkast) { utkast.l = lesLogg(t.form, hund(), utkast.l); if (t.name === 'type') { utkast.steg = 0; utkast.apen = true; tegn(true); } }
+});
+document.addEventListener('input', ev => {
+  if (!ev.target.matches('[data-tipssok]')) return;
+  const s = ev.target.value.trim(), treff = document.getElementById('tipstreff');
+  treff.hidden = !s; document.getElementById('tipsalle').hidden = !!s; treff.innerHTML = s ? tipsTreff(s) : '';
 });
 addEventListener('hashchange', () => tegn());
 // Ny dag mens appen har ligget i bakgrunnen, eller endringer fra en annen fane.

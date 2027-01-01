@@ -30,6 +30,7 @@ Bare i nettleseren på enheten. Ingenting sendes ut. Under «Hund» kan du lagre
 | Fil | Innhold |
 | --- | --- |
 | `js/innhold.js` | Spørsmål, øvelser, vilt og jakttider. Kan gjennomgås av en instruktør. |
+| `js/tips.js` | Generelle tips. Kan gjennomgås av instruktør og veterinær. |
 | `js/regler.js` | Regler for vurdering, ukeplan og neste steg. Grensene står øverst. |
 | `js/app.js` | Skjermene |
 | `js/lager.js` | Lagring og kontroll av sikkerhetskopi |

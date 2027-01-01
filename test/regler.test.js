@@ -188,3 +188,15 @@ test('startnivået åpner spor og uttak, så los og tap', () => {
   h.logger.push(startTur('2027-01-08', 'egne', 'ja', 'trolig'), startTur('2027-01-09', 'egne', 'ja', 'ja'));
   assert.equal(R.ferdigheterFor(h).length, 7);
 });
+
+test('tipsene er hele, og alle øvelser på et mål har gyldige tips', async () => {
+  const T = await import('../js/tips.js');
+  assert.equal(new Set(T.TIPS.map(t => t.id)).size, T.TIPS.length);
+  for (const t of T.TIPS) { assert.ok(T.KATEGORIER[t.kat] && t.tittel && t.kort && t.unnga && t.gjor.length >= 3, t.id); for (const o of t.ovelser || []) assert.ok(OVELSER[o], o); }
+  for (const o of Object.keys(OVELSER)) assert.ok(T.tipsForOvelse(hund(), o), o);
+  assert.equal(T.foreslaTips(hund({ erfaring: 'fersk' }), 'sittesok', 24)[0].id, 'forste-slipp');
+  assert.ok(T.foreslaTips(hund(), 'samarbeid', 4).some(t => t.id === 'valp'));
+  assert.ok(!T.foreslaTips(hund(), 'sok', 36).some(t => t.id === 'valp' || t.kat === 'fugl'));
+  assert.ok(T.sokTips('poter skare').some(t => t.id === 'varme-kulde'));
+  assert.ok(T.sokTips('hoggorm').length && !T.sokTips('qwxz').length);
+});
