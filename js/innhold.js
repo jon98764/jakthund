@@ -55,57 +55,61 @@ export const REGLER_SJEKKET = '1. januar 2027';
 export const FERDIGHETER = {
   sok: {
     navn: 'Søk', jakt: true,
-    spor: 'Holder hunden seg nær deg, tar den egne søksrunder, eller varierer det?',
+    spor: 'Hvordan lette hunden etter vilt?',
+    hjelp: 'Se etter hvor langt ut den går, og om den kommer innom deg igjen uten at du kaller.',
     valg: [
-      ['egne', 'Tar egne søksrunder og holder kontakt', 2],
-      ['varierer', 'Det varierer', 1],
-      ['naer', 'Holder seg mest nær meg', 0],
-      ['utenkontakt', 'Går langt ut uten å holde kontakt', 0],
+      ['egne', 'Gikk egne runder og kom innom meg', 2],
+      ['varierer', 'Litt av hvert', 1],
+      ['naer', 'Holdt seg nesten bare hos meg', 0],
+      ['utenkontakt', 'Gikk langt ut uten å komme innom', 0],
     ],
   },
   spor: {
     navn: 'Sporarbeid', jakt: true,
-    spor: 'Hva har du sett som tyder på at hunden følger et viltspor, og hvordan arbeider den på sporet?',
-    hjelp: 'Bakspor betyr at hunden følger sporet dit viltet kom fra. Det er lettest å se på snø.',
+    spor: 'Fulgte hunden et viltspor?',
+    hjelp: 'Tegn på det er nesa mot bakken, jevn fart og samme vei som sporene går. Bakspor betyr at den går dit viltet kom fra.',
     valg: [
-      ['malrettet', 'Følger sporet målrettet, trolig riktig vei', 2],
-      ['mister', 'Viser interesse, men slipper sporet fort', 1],
-      ['bakspor', 'Gikk bakspor', 0],
-      ['lite', 'Viser liten interesse for spor', 0],
+      ['malrettet', 'Ja, den fulgte sporet godt', 2],
+      ['mister', 'Litt, men den slapp det fort', 1],
+      ['bakspor', 'Den gikk feil vei på sporet (bakspor)', 0],
+      ['lite', 'Nei, den brydde seg lite om sporet', 0],
     ],
   },
   uttak: {
     navn: 'Uttak', jakt: true,
-    spor: 'Har du observert at hunden har fått vilt på beina?',
+    spor: 'Fikk hunden vilt på beina?',
+    hjelp: 'Det betyr at viltet reiste seg eller stakk fordi hunden fant det. Dette kalles uttak.',
     valg: [
-      ['ja', 'Ja, jeg så eller er sikker på at viltet gikk ut', 2],
-      ['trolig', 'Trolig, men jeg så det ikke', 1],
-      ['ikkefatt', 'Arbeidet på spor, men fikk ikke uttak', 0],
+      ['ja', 'Ja, det er jeg sikker på', 2],
+      ['trolig', 'Kanskje, men jeg så det ikke', 1],
+      ['ikkefatt', 'Nei, den jobbet på spor uten å finne viltet', 0],
     ],
   },
   los: {
     navn: 'Los', jakt: true,
-    spor: 'Har du hørt los, og hvordan forløp den?',
-    hjelp: 'En pause betyr ikke nødvendigvis at hunden mistet sporet. Viltet kan ha stoppet, eller hunden kan jobbe stille.',
+    spor: 'Hørte du los?',
+    hjelp: 'Los er jevn bjeffing mens hunden forfølger vilt. En pause betyr ikke nødvendigvis at den mistet sporet.',
     valg: [
-      ['jevn', 'Los som holdt seg i gang over tid', 2],
-      ['pauser', 'Los med pauser som kom i gang igjen', 2],
-      ['kort', 'Korte loser som stoppet', 1],
-      ['ingen', 'Arbeidet på ferskt spor uten å lose', 0],
+      ['jevn', 'Ja, den holdt på lenge', 2],
+      ['pauser', 'Ja, med pauser, men den kom i gang igjen', 2],
+      ['kort', 'Ja, men bare kort', 1],
+      ['ingen', 'Nei, selv om den gikk på ferskt spor', 0],
     ],
   },
   tap: {
     navn: 'Arbeid ved tap', jakt: true,
-    spor: 'Hvis sporet ble mistet, hva så du at hunden gjorde?',
+    spor: 'Hva gjorde hunden da sporet ble borte?',
+    hjelp: 'Dette kalles tap. Se om den går i ringer og leter, eller gir seg.',
     valg: [
-      ['fant', 'Søkte rundt og fant sporet igjen', 2],
-      ['provde', 'Prøvde en stund uten å finne det', 1],
+      ['fant', 'Lette rundt og fant det igjen', 2],
+      ['provde', 'Lette en stund, men fant det ikke', 1],
       ['gaopp', 'Ga seg nesten med en gang', 0],
     ],
   },
   tilbake: {
     navn: 'Tilbakekomst', jakt: true,
-    spor: 'Når og hvordan kom hunden tilbake av seg selv?',
+    spor: 'Hvordan kom hunden tilbake?',
+    hjelp: 'Tenk på når den kom av seg selv, uten at du kalte.',
     valg: [
       ['selv', 'Kom selv innen rimelig tid', 2],
       ['lenge', 'Kom selv, men var lenge borte', 1],
@@ -132,12 +136,12 @@ export const FERDIGHETER = {
   },
   innkalling: {
     navn: 'Innkalling', jakt: false,
-    spor: 'Hvordan responderte hunden da du kalte, og i hvilken situasjon?',
-    hjelp: 'At en drivende hund ikke kommer midt i losen, er vanlig. Velg da det eget svaret.',
+    spor: 'Hva skjedde da du kalte på hunden?',
+    hjelp: 'At en drivende hund ikke kommer midt i losen, er vanlig. Da finnes det et eget svar for det.',
     valg: [
-      ['raskt', 'Kom raskt på første signal', 2],
+      ['raskt', 'Kom med en gang', 2],
       ['flere', 'Kom etter flere forsøk', 1],
-      ['ilos', 'Kom ikke, men var i los eller på ferskt spor', 1],
+      ['ilos', 'Kom ikke, men den var i los eller på ferskt spor', 1],
       ['ikke', 'Kom ikke', 0],
     ],
   },
@@ -158,15 +162,15 @@ export const OVELSER = {
     tittel: 'Slipp med fokus på søk', type: 'slipp', min: 60,
     mal: 'Hunden tar egne runder og kommer innom deg igjen.',
     trinn: [
-      'Slipp i kjent terreng der du venter å finne ferske spor. Gå rolig, stopp ofte og si lite. La hunden finne ut av ting selv.',
+      'Slipp i kjent terreng. Ferske spor er en fordel, men ikke nødvendig. Gå rolig, stopp ofte og si lite. La hunden finne ut av ting selv.',
       'Slipp i kjent terreng, men velg en ny rute. Stå stille i 5–10 minutter når hunden er ute på en runde.',
       'Slipp i nytt terreng. La hunden velge retning, og følg rolig etter.',
     ],
-    enklere: 'Velg et lite, kjent område med ferske spor. Stopp helt opp der det er spor, og gi hunden god tid før du går videre.',
+    enklere: 'Velg et lite, kjent område. Stopp helt opp flere steder, og gi hunden god tid før du går videre.',
     se: ['Hvor lenge er hunden ute på hver runde?', 'Kommer den innom deg uten at du kaller?'],
   },
   spor: {
-    tittel: 'Slipp på ferskt spor', type: 'slipp', min: 60,
+    tittel: 'Slipp på ferskt spor', type: 'slipp', krever: true, min: 60,
     mal: 'Hunden holder seg til sporet og følger det riktig vei.',
     trinn: [
       'Finn et ferskt spor av ønsket vilt, helst på snø eller fuktig mark. Slipp hunden ved sporet og gå rolig etter.',
@@ -177,7 +181,7 @@ export const OVELSER = {
     se: ['Går hunden samme vei som viltet gikk?', 'Hva gjør den når sporet svinger?'],
   },
   uttak: {
-    tittel: 'Slipp der det er ferskt vilt', type: 'slipp', min: 75,
+    tittel: 'Slipp der det er ferskt vilt', type: 'slipp', krever: true, min: 75,
     mal: 'Hunden arbeider seg fra spor til vilt på beina.',
     trinn: [
       'Slipp tidlig på dagen nær ferske beitespor. Stå i ro når hunden begynner å arbeide, og gi den tid.',
@@ -188,7 +192,7 @@ export const OVELSER = {
     se: ['Så du viltet, eller friske spor etter flukt?', 'Hvor lenge arbeidet hunden før noe skjedde?'],
   },
   los: {
-    tittel: 'Slipp med fokus på los', type: 'slipp', min: 90,
+    tittel: 'Slipp med fokus på los', type: 'slipp', krever: true, min: 90,
     mal: 'Forstå hva som skjer når losen starter og stopper.',
     trinn: [
       'Slipp der du venter å finne ønsket vilt. Når losen går, stå stille og lytt. Noter omtrent når den starter og stopper.',
@@ -199,7 +203,7 @@ export const OVELSER = {
     se: ['Omtrent hvor lenge varte losen?', 'Hva gjorde hunden rett etter at losen stoppet?'],
   },
   tap: {
-    tittel: 'Slipp med fokus på tap', type: 'slipp', min: 90,
+    tittel: 'Slipp med fokus på tap', type: 'slipp', krever: true, min: 90,
     mal: 'Hunden søker videre selv når sporet blir borte.',
     trinn: [
       'Når losen stopper, stå stille i 15 minutter. Ikke kall. Følg med på peiler eller lytt etter hvor hunden søker.',
@@ -286,6 +290,21 @@ export const OVELSER = {
     se: ['Går hunden normalt?', 'Er potene hele?'],
   },
 };
+
+// Brukes i stedet for økter som krever vilt, når det er lite ferske spor.
+OVELSER.sokstur = {
+  tittel: 'Rolig søkstur', type: 'slipp', min: 50, loggFokus: 'sok',
+  mal: 'Hunden får lete på egen hånd, selv om dere ikke finner vilt.',
+  trinn: ['Slipp i det beste terrenget du har tilgang til, gjerne langs skogkanter, tett ungskog eller bekker. Gå rolig, og stopp i 5–10 minutter av gangen. Ikke led hunden mot noe.'],
+  se: ['Hvor lenge er hunden ute på hver runde?', 'Kommer den innom deg av seg selv?'],
+};
+
+// ---- Steder ----
+export const STEDBRUK = { slipp: 'Slipp og jakt', band: 'Trening eller tur i bånd', jogg: 'Jogg', blodspor: 'Blodspor' };
+export const MENGDE = { mye: 'Mye', litt: 'Litt', lite: 'Lite eller ingenting', ukjent: 'Vet ikke' };
+export const TRYGT = { ja: 'Ja, god avstand til vei og bufe', forsiktig: 'Ja, men jeg må være forsiktig', nei: 'Nei' };
+export const TILLATELSE = { ja: 'Ja', usikker: 'Må avklares', nei: 'Nei' };
+export const FERSKT = { ja: 'Ja', nei: 'Nei', usikker: 'Usikker' };
 
 // Hvilke ferdigheter loggen kan spørre om for hver økttype.
 export const OKTTYPER = {

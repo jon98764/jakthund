@@ -1,7 +1,7 @@
 // LAGRING – alt ligger i nettleseren på denne enheten. Ingenting sendes ut.
-import { HOVEDMAL, TILLEGGSMAL, HUNDETYPER, VILT, OKTTYPER, FERDIGHETER, OVELSER } from './innhold.js';
+import { HOVEDMAL, TILLEGGSMAL, HUNDETYPER, VILT, OKTTYPER, FERDIGHETER, OVELSER, STEDBRUK, MENGDE, TRYGT, TILLATELSE } from './innhold.js';
 const NOKKEL = 'jakthund.v1';
-const TOM = { versjon: 1, aktiv: null, hunder: {} };
+const TOM = { versjon: 1, aktiv: null, hunder: {}, steder: [] };
 
 export function les() {
   const r = localStorage.getItem(NOKKEL);
@@ -24,6 +24,9 @@ export function kontroller(d) {
     krev(h.logger.every(l => id(l.id) && dato(l.dato) && OKTTYPER[l.type] && tall(l.min) && tall(l.blod?.lengde) && (l.observasjoner || []).every(obs)));
     krev(!h.plan || (dato(h.plan.start) && h.plan.okter.every(o => id(o.id) && dato(o.dato) && OVELSER[o.ovelse])));
   }
+  d.steder ??= []; // finnes ikke i sikkerhetskopier fra første versjon
+  krev(Array.isArray(d.steder) && d.steder.every(s => id(s.id) && typeof s.navn === 'string' && Array.isArray(s.bruk) && s.bruk.every(b => STEDBRUK[b]) && Array.isArray(s.vilt) && s.vilt.every(v => VILT[v])
+    && MENGDE[s.mengde] && dato(s.mengdeDato) && TRYGT[s.trygt] && TILLATELSE[s.tillatelse] && (!s.tillatTil || dato(s.tillatTil))));
   if (!d.hunder[d.aktiv]) d.aktiv = Object.keys(d.hunder)[0] || null;
   return d;
 }

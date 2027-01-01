@@ -127,3 +127,41 @@ test('mankehøyde over 41 cm gir varsel for rådyr, ikke hare', () => {
   assert.equal(R.regelvarsler(hund({ hoyde: 50 })).length, 0);
   assert.match(R.regelvarsler(hund({ hoyde: 50, vilt: ['radyr'] }))[0], /over 41/);
 });
+
+// ---- Steder ----
+const sted = (id, x = {}) => ({ id, navn: id, bruk: ['slipp'], vilt: ['hare'], mengde: 'litt', mengdeDato: '2026-12-01', mengdeTid: 0, trygt: 'ja', tillatelse: 'ja', tillatTil: null, ...x });
+const okt = (h, steder, ovelse = 'spor', x = {}) => R.oktFor(h, { ovelse, dato: '2027-01-09', hvorfor: '', ...x }, steder, h.logger);
+
+test('uten steder er økta uendret, og «lite vilt» gir søkstur', () => {
+  assert.equal(okt(hund(), []).ovelse, 'spor');
+  assert.equal(okt(hund(), [], 'spor', { lite: true }).ovelse, 'sokstur');
+  assert.equal(okt(hund(), [], 'tilbake', { lite: true }).ovelse, 'tilbake');
+});
+
+test('logg uten ferske spor flytter forslaget til et annet sted, og til søkstur når alle er tomme', () => {
+  const h = hund({ logger: [logg('2027-01-03', [], { stedId: 'a', ferskt: 'nei' }), logg('2027-01-05', [], { stedId: 'a', ferskt: 'nei' })] });
+  const o = okt(h, [sted('a'), sted('b')]);
+  assert.equal(o.sted.id, 'b'); assert.match(o.stedHvorfor, /a har vært uten/); assert.equal(o.ovelse, 'spor');
+  assert.equal(okt(h, [sted('a')]).ovelse, 'sokstur');
+  assert.equal(R.stedStatus(sted('a'), h.logger, '2027-03-01').mengde, 'ukjent', 'gammelt svar går ut');
+});
+
+test('steder uten tillatelse eller trygghet foreslås aldri til slipp', () => {
+  const h = hund(), nei = [sted('a', { tillatelse: 'usikker' }), sted('b', { trygt: 'nei' }), sted('c', { tillatTil: '2027-01-08' })];
+  assert.equal(okt(h, nei).ovelse, 'nesearbeid');
+  assert.equal(okt(h, [...nei, sted('d', { mengde: 'ukjent' })]).sted.id, 'd');
+  h.kartlegging.push(kart('innkalling', 'ikke'));
+  assert.equal(okt(h, [sted('a', { trygt: 'forsiktig' })]).ovelse, 'nesearbeid');
+});
+
+test('«lite vilt» beholdes når planen regnes ut på nytt', () => {
+  const h = hund(); R.oppdaterPlan(h, D);
+  const p = h.plan.okter.find(x => x.rolle === 'hoved'); p.lite = true; R.oppdaterPlan(h, D);
+  assert.equal(h.plan.okter.find(x => x.id === p.id).lite, true);
+});
+
+test('data fra første versjon kan fortsatt leses', async () => {
+  const { kontroller } = await import('../js/lager.js');
+  const h = hund({ klar: true }); R.oppdaterPlan(h, D);
+  assert.deepEqual(kontroller({ versjon: 1, aktiv: 'h', hunder: { h } }).steder, []);
+});

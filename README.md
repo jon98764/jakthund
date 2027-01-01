@@ -21,6 +21,10 @@ Krever Python (eller en annen enkel webserver). Kjør `python -m http.server 808
 
 Bare i nettleseren på enheten. Ingenting sendes ut. Under «Hund» kan du lagre og hente en sikkerhetskopi.
 
+## Oppdatere appen
+
+Åpne appen med dekning, lukk den helt og åpne den på nytt. Det du har lagret, blir værende.
+
 ## Filene
 
 | Fil | Innhold |
@@ -37,6 +41,7 @@ Bare i nettleseren på enheten. Ingenting sendes ut. Under «Hund» kan du lagre
 - Alt faginnhold er utkast og må gjennomgås av en instruktør. Det gjelder også grensene for alder, belastning og opprykk.
 - Bare «Drivende jakthund» har full kartlegging. Andre hovedmål har et begrenset tilbud.
 - Blodspor har enkel logg, ikke progresjonsplan. Ettersøk er ikke med ennå.
+- «Mine steder» har ikke kart eller GPS.
 - Fritekst lagres som notat og tolkes ikke.
 - Konto, synkronisering, påminnelser og GPS er ikke med.
 - Jakttider og regler er sjekket mot Lovdata 1. januar 2027. Jakttidene gjelder til 31. mars 2028.

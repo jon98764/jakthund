@@ -12,6 +12,7 @@ export const GRENSER = {
   kortTidUng: 30,           // maks foreslåtte minutter for ung hund
   hardTurMin: 90,           // slipp på minst så mange minutter gir rolig dag etterpå
   maksKondisjonMin: 120,
+  liteViltDager: 21,        // så lenge regnes «lite vilt» på et sted som ferskt
 };
 
 // ---- Datoer (ÅÅÅÅ-MM-DD) ----
@@ -226,7 +227,8 @@ export function oppdaterPlan(hund, dato) {
       const rolle = m[ukedag(d)];
       if (!rolle || brukt.has(d)) continue;
       const [ovelse, hvorfor] = velgOvelse(hund, rolle, d);
-      nye.push({ id: 'p' + d, opprinnelig: d, dato: d, rolle, ovelse, hvorfor: hvorfor || '', status: 'planlagt', flyttet: false });
+      const lite = p.okter.some(x => x.id === 'p' + d && x.lite);
+      nye.push({ ...(lite && { lite }), id: 'p' + d, opprinnelig: d, dato: d, rolle, ovelse, hvorfor: hvorfor || '', status: 'planlagt', flyttet: false });
     }
     p.okter = [...behold, ...nye].sort((a, b) => a.dato.localeCompare(b.dato));
   };
@@ -248,6 +250,7 @@ export function radEtter(hund, logg, dato) {
     else if (logg.hjelp) ut.push('Gjenta et lignende spor. Endre bare én ting om gangen når det går bra: lengde, liggetid eller terreng.');
     ut.push('Blodsporet er lagret for seg, og vurderingen av jaktarbeidet er ikke endret.');
   }
+  if (logg.type === 'slipp' && logg.ferskt === 'nei') ut.push('Dere fant ikke ferske spor. Det sier lite om hvor flink hunden er, så vurderingen av spor, uttak, los og tap er ikke endret.');
   for (const o of logg.observasjoner || []) {
     const navn = FERDIGHETER[o.ferdighet].navn, n = nivaaFor(hund, o), v = vurder(hund, o.ferdighet);
     if (o.ferdighet === 'los' && o.vilt && !hund.vilt.includes(o.vilt)) {
@@ -287,4 +290,64 @@ export function ukeoppsummering(hund, dato) {
   const obs = l.flatMap(x => x.observasjoner || []).map(o => ({ o, n: nivaaFor(hund, o) })).filter(x => x.n !== null);
   const navn = n => [...new Set(obs.filter(x => x.n === n).map(x => FERDIGHETER[x.o.ferdighet].navn.toLowerCase()))];
   return { okter: l.length, minutter: min(() => true), kondisjon: min(x => x.type === 'tur' || x.type === 'jogg'), fungerte: navn(2), krevende: navn(0) };
+}
+
+// ---- Steder ----
+const kortDato = d => `${+d.slice(8)}.${+d.slice(5, 7)}.`;
+export const harTillatelse = (sted, dato) => sted.tillatelse === 'ja' && (!sted.tillatTil || sted.tillatTil >= dato);
+
+// Nyeste opplysning gjelder, enten eieren satte den selv eller den kom fra en logg.
+export function stedStatus(sted, logger, dato) {
+  const besok = logger.filter(l => l.stedId === sted.id && l.dato <= dato).sort((a, b) => a.dato.localeCompare(b.dato) || a.opprettet - b.opprettet);
+  const svar = besok.filter(l => l.type === 'slipp' && ['ja', 'nei'].includes(l.ferskt)), sist = svar.at(-1);
+  let tomme = 0; for (const l of [...svar].reverse()) { if (l.ferskt !== 'nei') break; tomme++; }
+  const nyest = sist && (sist.dato > sted.mengdeDato || (sist.dato === sted.mengdeDato && sist.opprettet > sted.mengdeTid));
+  let mengde = nyest ? (sist.ferskt === 'ja' ? (sted.mengde === 'mye' ? 'mye' : 'litt') : 'lite') : sted.mengde;
+  const per = nyest ? sist.dato : sted.mengdeDato;
+  if (mengde === 'lite' && dagerMellom(per, dato) > GRENSER.liteViltDager) mengde = 'ukjent';
+  return { mengde, per, fraLogg: !!nyest, tomme, besok: besok.length, sistBesok: besok.at(-1)?.dato || null };
+}
+
+// status: 'ok' = bruk stedet, 'lite' = ingen steder med vilt nå, 'ingen' = ingen lovlige og trygge steder, 'mangler' = ikke lagt inn.
+export function velgSted(hund, ovelse, dato, steder, logger) {
+  const o = OVELSER[ovelse], bruk = { slipp: 'slipp', ovelse: 'band', tur: 'band', jogg: 'jogg', blodspor: 'blodspor' }[o.type];
+  const passer = steder.filter(s => s.bruk.includes(bruk));
+  if (!passer.length) return { status: 'mangler' };
+  const daarligInnkalling = vurder(hund, 'innkalling').nivaa === 0;
+  const ok = passer.filter(s => (o.type === 'slipp' || o.type === 'blodspor' ? harTillatelse(s, dato) : s.tillatelse !== 'nei')
+    && (o.type !== 'slipp' || s.trygt === 'ja' || (s.trygt === 'forsiktig' && !daarligInnkalling)));
+  if (!ok.length) return { status: 'ingen' };
+  const sistLogg = hund.logger.filter(l => l.stedId).sort((a, b) => a.dato.localeCompare(b.dato) || a.opprettet - b.opprettet).at(-1);
+  const rang = ok.map(s => {
+    const st = stedStatus(s, logger, dato); let poeng = sistLogg?.stedId === s.id ? -1 : 0;
+    if (o.type === 'slipp') {
+      poeng += { mye: 6, litt: 4, ukjent: 2, lite: 0 }[st.mengde];
+      if (s.vilt.length) poeng += s.vilt.some(v => hund.vilt.includes(v)) ? 1 : -3;
+    }
+    return { s, st, poeng };
+  }).sort((a, b) => b.poeng - a.poeng || a.st.besok - b.st.besok);
+  const { s, st } = rang[0], t = [];
+  if (o.type === 'slipp') {
+    if (st.fraLogg && st.mengde !== 'lite' && st.mengde !== 'ukjent') t.push(`Dere fant ferske spor der ${kortDato(st.per)}`);
+    else if (st.mengde === 'mye' || st.mengde === 'litt') t.push(`Du har notert at det er ${st.mengde} vilt der.`);
+    for (const x of rang.slice(1)) if (x.st.tomme >= 2 && x.st.mengde === 'lite') t.push(`${x.s.navn} har vært uten ferske spor de ${x.st.tomme} siste gangene.`);
+    if (s.trygt === 'forsiktig') t.push('Vær forsiktig der, slik du har notert.');
+  }
+  if (sistLogg && sistLogg.stedId !== s.id) t.push('Det gir også variasjon fra forrige tur.');
+  return { status: o.krever && rang.every(x => x.st.mengde === 'lite') ? 'lite' : 'ok', sted: s, hvorfor: t.join(' ') };
+}
+
+// Økta slik den vises: tilpasset stedene og om det er lite vilt nå. Selve planen endres ikke.
+export function oktFor(hund, p, steder, logger) {
+  let id = p.ovelse, hvorfor = p.hvorfor;
+  if (OVELSER[id].type === 'hvile') return lagOkt(hund, id, p.dato, hvorfor);
+  let valgt = velgSted(hund, id, p.dato, steder, logger);
+  if (OVELSER[id].type === 'slipp' && valgt.status === 'ingen') {
+    id = 'nesearbeid'; hvorfor = 'Ingen av stedene dine passer til slipp akkurat nå, fordi tillatelse mangler eller stedet ikke er trygt nok. Derfor trener dere i bånd.';
+    valgt = velgSted(hund, id, p.dato, steder, logger);
+  } else if (OVELSER[id].krever && (p.lite || valgt.status === 'lite')) {
+    hvorfor = `Det er lite vilt nå, så vi venter med økta for ${FERDIGHETER[id].navn.toLowerCase()}. En søkstur er nyttig uansett, og det er helt greit om dere ikke finner noe.`;
+    id = 'sokstur';
+  }
+  return { ...lagOkt(hund, id, p.dato, hvorfor), krever: !!OVELSER[id].krever, byttet: id === 'sokstur', sted: valgt.sted || null, stedHvorfor: valgt.hvorfor || '' };
 }
