@@ -4,7 +4,7 @@ Norsk mobilapp for å kartlegge en jakthund, få en ukeplan og loggføre økter.
 
 ## Åpne på mobilen
 
-1. Åpne nettadressen til appen i Safari (iPhone) eller Chrome (Android).
+1. Åpne https://jon98764.github.io/jakthund/ i Safari (iPhone) eller Chrome (Android).
 2. Legg den på hjemskjermen: «Del» og «Legg til på Hjem-skjerm» på iPhone, eller menyen og «Installer app» på Android.
 3. Åpne den fra hjemskjermen **før** du legger inn hunden. På iPhone deles ikke data mellom Safari og appen på hjemskjermen.
 4. Etter første åpning virker den uten dekning.
